@@ -1,0 +1,897 @@
+openapi: 3.1.0
+info:
+  title: MothershipX Public API
+  version: 0.7.0
+servers:
+  - url: https://api.msx.dev
+paths:
+  /v1/health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      tags:
+        - ops
+      responses:
+        "200":
+          description: Service health
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - service
+                properties:
+                  ok:
+                    type: boolean
+                  service:
+                    type: string
+  /v1/account:
+    get:
+      summary: Read the caller's slot and budget state
+      operationId: getAccount
+      tags:
+        - account
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current account balances
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - account
+                properties:
+                  account:
+                    $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/billing/options:
+    get:
+      summary: Read the current public billing options for slots and budget top-ups
+      operationId: getBillingOptions
+      tags:
+        - billing
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Billing options
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - options
+                properties:
+                  options:
+                    $ref: "#/components/schemas/BillingOptions"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/billing/slot-checkouts:
+    post:
+      summary: Create a recurring slot-capacity checkout for the current user
+      operationId: createSlotCheckout
+      tags:
+        - billing
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlotCheckoutRequest"
+      responses:
+        "201":
+          description: Slot checkout created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - slot_checkout
+                properties:
+                  slot_checkout:
+                    $ref: "#/components/schemas/CheckoutSession"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "502":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/billing/budget-topups:
+    post:
+      summary: Create a prepaid budget top-up checkout for the current user
+      operationId: createBudgetTopup
+      tags:
+        - billing
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetTopupRequest"
+      responses:
+        "201":
+          description: Budget top-up checkout created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - budget_topup
+                properties:
+                  budget_topup:
+                    $ref: "#/components/schemas/CheckoutSession"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "502":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/billing/webhooks/stripe:
+    post:
+      summary: Apply confirmed Stripe billing events durably and idempotently
+      operationId: handleStripeWebhook
+      tags:
+        - billing
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Stripe webhook accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - result
+                properties:
+                  result:
+                    $ref: "#/components/schemas/BillingWebhookResult"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/templates:
+    get:
+      summary: List curated deployable templates
+      operationId: listTemplates
+      tags:
+        - templates
+      responses:
+        "200":
+          description: Template catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - templates
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Template"
+  /v1/templates/{templateId}:
+    get:
+      summary: Read one curated deployable template
+      operationId: getTemplate
+      tags:
+        - templates
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Template detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - template
+                properties:
+                  template:
+                    $ref: "#/components/schemas/Template"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/agents:
+    get:
+      summary: List a user's durable agents
+      operationId: listAgents
+      tags:
+        - agents
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Agent summaries for the current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - agents
+                properties:
+                  agents:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Agent"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+    post:
+      summary: Deploy a new agent from a curated template
+      operationId: deployAgent
+      tags:
+        - agents
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeployAgentRequest"
+      responses:
+        "201":
+          description: Agent created and activation queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - agent
+                properties:
+                  agent:
+                    $ref: "#/components/schemas/Agent"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/agents/{agentId}:
+    get:
+      summary: Read one owned agent
+      operationId: getAgent
+      tags:
+        - agents
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - agent
+                properties:
+                  agent:
+                    $ref: "#/components/schemas/Agent"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+    delete:
+      summary: Delete one owned agent and release its claimed resources
+      operationId: deleteAgent
+      tags:
+        - agents
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Agent deleted
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/agents/{agentId}/site:
+    get:
+      summary: Read the caller's agent site state
+      operationId: getAgentSite
+      tags:
+        - agents
+        - site
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Site detail for the owned agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - site
+                properties:
+                  site:
+                    $ref: "#/components/schemas/SiteState"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/agents/{agentId}/messages:
+    get:
+      summary: Read the product-owned conversation log for one owned agent
+      operationId: listAgentMessages
+      tags:
+        - agents
+        - chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conversation history through the platform-owned chat surface
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - messages
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ConversationMessage"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+    post:
+      summary: Send one non-streaming message through the platform-owned agent chat surface
+      description: Returns a truthful conflict when the agent is not ready or the owning account has exhausted its usage budget.
+      operationId: postAgentMessage
+      tags:
+        - agents
+        - chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostAgentMessageRequest"
+      responses:
+        "200":
+          description: Assistant reply from the deployed office
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    $ref: "#/components/schemas/ChatMessage"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "502":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /openapi.yaml:
+    get:
+      summary: Download the raw OpenAPI contract
+      operationId: getRawOpenAPI
+      tags:
+        - docs
+      responses:
+        "200":
+          description: Raw OpenAPI YAML
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /docs:
+    get:
+      summary: Render the public API docs
+      operationId: getDocs
+      tags:
+        - docs
+      responses:
+        "200":
+          description: Swagger UI for the public API
+          content:
+            text/html:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    ErrorResponse:
+      description: API error response
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    Template:
+      type: object
+      required:
+        - id
+        - name
+        - purpose
+        - description
+        - spend_profile
+        - autonomy_style
+        - supported_channels
+        - public_output
+        - deploy_inputs
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        purpose:
+          type: string
+        description:
+          type: string
+        spend_profile:
+          type: string
+          enum:
+            - low
+            - medium
+            - high
+        autonomy_style:
+          type: string
+        supported_channels:
+          type: array
+          items:
+            type: string
+            enum:
+              - api
+              - telegram
+              - discord
+              - whatsapp
+        public_output:
+          type: string
+        deploy_inputs:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateDeployInput"
+    TemplateDeployInput:
+      type: object
+      required:
+        - field
+        - type
+        - description
+        - required
+      properties:
+        field:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        required:
+          type: boolean
+        secret:
+          type: boolean
+    Account:
+      type: object
+      required:
+        - user_id
+        - slots
+        - budget
+      properties:
+        user_id:
+          type: string
+        slots:
+          $ref: "#/components/schemas/Slots"
+        budget:
+          $ref: "#/components/schemas/Budget"
+    Slots:
+      type: object
+      required:
+        - total
+        - consumed
+        - free
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        consumed:
+          type: integer
+          minimum: 0
+        free:
+          type: integer
+          minimum: 0
+    Budget:
+      type: object
+      required:
+        - balance_cents
+      properties:
+        balance_cents:
+          type: integer
+          minimum: 0
+    BillingOptions:
+      type: object
+      required:
+        - slot_checkout
+        - budget_topup
+      properties:
+        slot_checkout:
+          $ref: "#/components/schemas/SlotCheckoutOption"
+        budget_topup:
+          $ref: "#/components/schemas/BudgetTopupOption"
+    SlotCheckoutOption:
+      type: object
+      required:
+        - currency
+        - unit_amount_cents
+        - billing_interval
+        - minimum_quantity
+        - default_quantity
+      properties:
+        currency:
+          type: string
+        unit_amount_cents:
+          type: integer
+          minimum: 1
+        billing_interval:
+          type: string
+        minimum_quantity:
+          type: integer
+          minimum: 1
+        default_quantity:
+          type: integer
+          minimum: 1
+    BudgetTopupOption:
+      type: object
+      required:
+        - currency
+        - minimum_amount_cents
+        - preset_amounts_cents
+      properties:
+        currency:
+          type: string
+        minimum_amount_cents:
+          type: integer
+          minimum: 1
+        preset_amounts_cents:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+    SlotCheckoutRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        success_url:
+          type: string
+          format: uri
+        cancel_url:
+          type: string
+          format: uri
+    BudgetTopupRequest:
+      type: object
+      required:
+        - budget_cents
+      properties:
+        budget_cents:
+          type: integer
+          minimum: 500
+        success_url:
+          type: string
+          format: uri
+        cancel_url:
+          type: string
+          format: uri
+    CheckoutSession:
+      type: object
+      required:
+        - id
+        - url
+        - amount_cents
+        - currency
+        - expires_at
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          format: uri
+        slot_quantity:
+          type: integer
+          minimum: 1
+        budget_cents:
+          type: integer
+          minimum: 1
+        amount_cents:
+          type: integer
+          minimum: 1
+        currency:
+          type: string
+        billing_interval:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    BillingWebhookResult:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - applied
+        - duplicate
+        - ignored
+      properties:
+        event_id:
+          type: string
+        event_type:
+          type: string
+        checkout_session_id:
+          type: string
+        applied:
+          type: boolean
+        duplicate:
+          type: boolean
+        ignored:
+          type: boolean
+    DeployAgentRequest:
+      type: object
+      required:
+        - template_id
+        - subdomain
+      properties:
+        template_id:
+          type: string
+          description: Stable public template identifier chosen from GET /v1/templates.
+        subdomain:
+          type: string
+          description: Lowercase subdomain label or canonical hostname to reserve for the agent.
+    PostAgentMessageRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+    ChatMessage:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum:
+            - assistant
+        content:
+          type: string
+    ConversationMessage:
+      type: object
+      required:
+        - role
+        - content
+        - created_at
+      properties:
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Agent:
+      type: object
+      required:
+        - id
+        - template_id
+        - lifecycle_stage
+        - readiness
+        - capacity_state
+        - office_status
+        - activation_status
+        - site
+        - telegram
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        template_id:
+          type: string
+        lifecycle_stage:
+          type: string
+          enum:
+            - activating
+            - waiting_external_confirmation
+            - ready
+            - activation_failed
+        readiness:
+          type: string
+          enum:
+            - not_ready
+            - ready
+        capacity_state:
+          type: string
+          enum:
+            - claimed
+        office_status:
+          type: string
+          enum:
+            - pending
+            - provisioning
+            - reachable
+            - failed
+        activation_status:
+          type: string
+          enum:
+            - pending
+            - provisioning
+            - waiting_external_confirmation
+            - completed
+            - failed
+        site:
+          $ref: "#/components/schemas/SiteState"
+        telegram:
+          $ref: "#/components/schemas/TelegramState"
+        failure:
+          $ref: "#/components/schemas/FailureState"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SiteState:
+      type: object
+      required:
+        - subdomain
+        - status
+        - url
+      properties:
+        subdomain:
+          type: string
+        status:
+          type: string
+          enum:
+            - reserved
+            - live
+            - failed
+        url:
+          type: string
+          format: uri
+    TelegramState:
+      type: object
+      required:
+        - bot_username
+        - binding_status
+        - connection_status
+      properties:
+        bot_username:
+          type: string
+        binding_status:
+          type: string
+          enum:
+            - not_attached
+            - claimed
+        connection_status:
+          type: string
+          enum:
+            - not_configured
+            - pending
+            - configured
+            - verified
+            - failed
+    FailureState:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ErrorEnvelope:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            field:
+              type: string

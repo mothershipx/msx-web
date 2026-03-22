@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --color-msx-bg: #f7f5f0;
+  --color-msx-surface: #fcfbf8;
+  --color-msx-surface-strong: #f0ede6;
+  --color-msx-text: #141414;
+  --color-msx-text-soft: #5f5a52;
+  --color-msx-line: #d9d3c8;
+  --color-msx-line-strong: #bdb5a8;
+  --color-msx-accent: #1f3a5f;
+  --color-msx-accent-soft: #ebf0f6;
+  --color-msx-success: #2f6b4f;
+  --color-msx-warning: #8b5a1f;
+  --color-msx-danger: #8b2e2e;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --shadow-msx: 0 8px 24px rgba(20, 20, 20, 0.06);
+  --animate-fade-in: msx-fade-in 240ms ease-out both;
+  --animate-rise-in: msx-rise-in 320ms ease-out both;
+
+  @keyframes msx-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes msx-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+:root {
+  color: var(--color-msx-text);
+  background: var(--color-msx-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 14rem),
+    var(--color-msx-bg);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.page-shell {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+}
+
+.surface-panel {
+  @apply rounded-2xl border border-msx-line bg-msx-surface shadow-[var(--shadow-msx)];
+}
+
+.section-label {
+  @apply text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-msx-text-soft;
+}
+
+.page-title {
+  @apply max-w-3xl text-4xl font-semibold tracking-[-0.03em] text-msx-text sm:text-5xl;
+}
+
+.page-copy {
+  @apply max-w-2xl text-base leading-7 text-msx-text-soft sm:text-lg;
+}
+
+.data-grid {
+  @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
+}
+
+.status-dot {
+  @apply h-2 w-2 rounded-full;
+}
+
+.animate-page {
+  animation: var(--animate-rise-in);
+}
